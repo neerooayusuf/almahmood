@@ -1,9 +1,8 @@
-const CACHE_VERSION = "almahmood-shell-v2";
+const CACHE_VERSION = "almahmood-shell-v1";
 const PRAYER_CACHE = "almahmood-prayer-v1";
 const APP_FILES = [
   "./",
   "./index.html",
-  "./announcements.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
