@@ -28,9 +28,9 @@ Static mobile-first prayer timetable for GitHub Pages.
 
 ## PWA installation
 
-On Android, open the URL in Chrome and choose **Install app** from the browser menu (or use the in-page Install button if Chrome exposes the install prompt).
+A first-visit install popup appears after a short delay. If dismissed, it waits seven days before appearing again. It does not appear when the app is already installed.
 
-On iPhone/iPad, open in Safari → Share → Add to Home Screen.
+On Android, Chrome can show its native **Install app** prompt. On iPhone/iPad, the popup gives the Safari → Share → Add to Home Screen instructions.
 
 ## Troubleshooting
 

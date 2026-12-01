@@ -61,6 +61,18 @@ button{font:inherit}
 .footer button{border:0;background:none;color:#527363;font-size:11px;padding:8px;cursor:pointer}
 .status{font-size:10px;color:var(--muted);text-align:center;margin-top:5px;line-height:1.5}
 @media(min-width:600px){.container{padding-top:28px}}
+
+.install-overlay{position:fixed;inset:0;z-index:1000;background:#071b15b8;display:none;align-items:center;justify-content:center;padding:22px;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.install-overlay.show{display:flex}
+.install-dialog{width:min(100%,390px);background:#fff;border-radius:22px;padding:25px 22px 20px;box-shadow:0 20px 60px #0004;color:var(--text);text-align:center}
+.install-icon{width:58px;height:58px;border-radius:19px;background:var(--green);color:var(--gold);display:grid;place-items:center;font-size:32px;margin:0 auto 15px}
+.install-title{font-size:20px;font-weight:800;color:var(--green);margin-bottom:8px}
+.install-copy{font-size:13px;line-height:1.55;color:#68796f;margin:0 auto 18px;max-width:300px}
+.install-steps{background:#f3f6f2;border-radius:13px;padding:12px 14px;text-align:left;font-size:12px;line-height:1.65;color:#355447;margin:0 0 17px}
+.install-primary{display:block;width:100%;border:0;border-radius:12px;background:var(--green);color:#fff;padding:13px 16px;font-weight:750;cursor:pointer}
+.install-secondary{display:block;width:100%;border:0;background:transparent;color:#718078;padding:12px 10px 2px;font-size:12px;cursor:pointer}
+body.install-open{overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -112,6 +124,18 @@ button{font:inherit}
     <div class="status" id="status">Loading timetable and synchronising clock…</div>
   </footer>
 </main>
+
+
+<div class="install-overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="install-dialog">
+    <div class="install-icon" aria-hidden="true">☾</div>
+    <div class="install-title" id="installTitle">Install Al Mahmood App</div>
+    <p class="install-copy" id="installCopy">Add the musjid prayer timetable to your home screen for quick access.</p>
+    <div class="install-steps" id="installSteps" hidden></div>
+    <button class="install-primary" id="installNowButton">Install app</button>
+    <button class="install-secondary" id="installLaterButton">Not now</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -348,18 +372,104 @@ $("refreshButton").addEventListener("click", async () => {
   }
 });
 
+const INSTALL_DISMISSED_KEY = "almahmood-install-dismissed-at";
+const INSTALL_REMIND_AFTER = 7 * 24 * 60 * 60 * 1000;
+
+function isInstalled() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.navigator.standalone === true;
+}
+
+function isAppleMobile() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function showInstallPopup() {
+  if (isInstalled()) return;
+  $("installOverlay").classList.add("show");
+  document.body.classList.add("install-open");
+}
+
+function hideInstallPopup(dismiss = false) {
+  $("installOverlay").classList.remove("show");
+  document.body.classList.remove("install-open");
+  if (dismiss) {
+    try { localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now())); } catch (_) {}
+  }
+}
+
+function updateInstallPopupContent() {
+  const steps = $("installSteps");
+  const action = $("installNowButton");
+  if (isAppleMobile()) {
+    $("installCopy").textContent = "Install this app on your iPhone or iPad for quick access to the prayer timetable.";
+    steps.hidden = false;
+    steps.textContent = "1. Tap the Share button in Safari.  2. Select “Add to Home Screen”.  3. Tap “Add”.";
+    action.textContent = "Got it";
+  } else if (deferredInstallPrompt) {
+    $("installCopy").textContent = "Add the musjid prayer timetable to your home screen for quick access.";
+    steps.hidden = true;
+    action.textContent = "Install app";
+  } else {
+    $("installCopy").textContent = "Add the musjid prayer timetable to your home screen for quick access.";
+    steps.hidden = false;
+    steps.textContent = "In your browser menu, choose “Install app” or “Add to Home Screen”. If you do not see the option, open this page in Chrome.";
+    action.textContent = "Got it";
+  }
+}
+
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
   $("installButton").hidden = false;
+  updateInstallPopupContent();
 });
-$("installButton").addEventListener("click", async () => {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
+
+window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   $("installButton").hidden = true;
+  hideInstallPopup(false);
+  try { localStorage.removeItem(INSTALL_DISMISSED_KEY); } catch (_) {}
 });
+
+$("installNowButton").addEventListener("click", async () => {
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        hideInstallPopup(false);
+      } else {
+        hideInstallPopup(true);
+      }
+    } catch (error) {
+      console.warn("Install prompt could not be opened.", error);
+      updateInstallPopupContent();
+    }
+    $("installButton").hidden = true;
+    return;
+  }
+  hideInstallPopup(false);
+});
+
+$("installLaterButton").addEventListener("click", () => hideInstallPopup(true));
+$("installButton").addEventListener("click", () => {
+  updateInstallPopupContent();
+  showInstallPopup();
+});
+
+function maybeShowInstallPopup() {
+  if (isInstalled()) return;
+  let dismissedAt = 0;
+  try { dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY) || 0); } catch (_) {}
+  if (dismissedAt && Date.now() - dismissedAt < INSTALL_REMIND_AFTER) return;
+  updateInstallPopupContent();
+  showInstallPopup();
+}
 
 async function init() {
   updateClock();
@@ -374,6 +484,7 @@ async function init() {
     $("status").textContent = "Timetable loaded · using device clock";
   }
   setInterval(updateClock, 1000);
+  window.setTimeout(maybeShowInstallPopup, 2500);
 }
 
 if ("serviceWorker" in navigator) {
