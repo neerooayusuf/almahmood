@@ -1,4 +1,4 @@
-const CACHE_VERSION = "almahmood-shell-v2";
+const CACHE_VERSION = "almahmood-shell-v3";
 const PRAYER_CACHE = "almahmood-prayer-v1";
 const APP_FILES = [
   "./",

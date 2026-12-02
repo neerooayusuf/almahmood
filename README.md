@@ -38,3 +38,6 @@ On Android, Chrome can show its native **Install app** prompt. On iPhone/iPad, t
 - If the app loads but the icon/manifest does not, verify that all paths begin under `/almahmood/` and that GitHub Pages has finished deploying.
 - GitHub Pages must be served over HTTPS for service workers and PWA installation.
 - Offline mode can show only the last cached timetable; it cannot obtain fresh prayer times or internet time.
+
+
+The prominent next-prayer countdown and the timetable's NEXT highlight follow the upcoming Jamaat time. The Jumu'ah rows are labelled Azan and Khutbah.

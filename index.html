@@ -89,7 +89,7 @@ body.install-open{overflow:hidden}
   </section>
 
   <section class="next-card" aria-live="polite">
-    <div class="next-label">Next prayer · Azan</div>
+    <div class="next-label">Next prayer · Jamaat</div>
     <div class="next-main"><div id="nextName">Loading</div><div id="countdown">--:--:--</div></div>
     <div class="next-details" id="nextDetails">Calculating next prayer…</div>
   </section>
@@ -238,22 +238,26 @@ function getRecord(day) {
 function getNextPrayer() {
   if (!timetable) return null;
   const now = currentTime();
-  const today = timetable;
   const candidates = [];
+
+  // The main countdown follows Jamaat, not Azan. This keeps Zuhr as
+  // the upcoming prayer between its Azan and Jamaat times.
   for (const p of prayerDefinitions) {
-    const target = toTimestamp(today.d_date, today[p.azan]);
+    const target = toTimestamp(timetable.d_date, timetable[p.jamah]);
     if (Number.isFinite(target) && target > now) {
-      candidates.push({prayer:p, date:today.d_date, record:today, target});
+      candidates.push({prayer:p, date:timetable.d_date, record:timetable, target});
     }
   }
+
   const tomorrow = timetable.tomorrow;
   if (tomorrow) {
     const p = prayerDefinitions[0];
-    const target = toTimestamp(tomorrow.d_date, tomorrow[p.azan]);
+    const target = toTimestamp(tomorrow.d_date, tomorrow[p.jamah]);
     if (Number.isFinite(target) && target > now) {
       candidates.push({prayer:p, date:tomorrow.d_date, record:tomorrow, target});
     }
   }
+
   candidates.sort((a,b) => a.target-b.target);
   return candidates[0] || null;
 }
@@ -288,7 +292,7 @@ function renderTimetable() {
   $("prayers").innerHTML = prayerDefinitions.map(p => {
     const azan = record[p.azan];
     const jamah = record[p.jamah];
-    const target = toTimestamp(record.d_date, azan);
+    const target = toTimestamp(record.d_date, jamah);
     const passed = isToday && Number.isFinite(target) && target < now;
     const isNext = isToday && next && next.prayer.name === p.name && next.date === record.d_date;
     return `<div class="prayer ${isNext?"highlight":""} ${passed?"passed":""}">
@@ -307,8 +311,8 @@ function renderTimetable() {
   const entries = isToday && timetable.jumuah && typeof timetable.jumuah === "object"
     ? Object.entries(timetable.jumuah) : [];
   jumuah.hidden = entries.length === 0;
-  $("jumuahTimes").innerHTML = entries.map(([key,value], index) =>
-    `<div class="jumuah-row"><span>${index===0?"First":"Second"} Jumu’ah</span><strong>${formatTime(value)}</strong></div>`
+  $("jumuahTimes").innerHTML = entries.slice(0, 2).map(([key,value], index) =>
+    `<div class="jumuah-row"><span>${index===0?"Azan":"Khutbah"}</span><strong>${formatTime(value)}</strong></div>`
   ).join("");
 
   renderJamahChanges();
